@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>구구단 퀴즈</title>
+  <style>
+    :root{
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --primary:#111827;
+      --border:#e2e8f0;
+      --ok:#16a34a;
+      --bad:#dc2626;
+      --warn:#d97706;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(135deg,#ffffff, var(--bg));font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;color:var(--text);}
+    .container{max-width:900px;margin:0 auto;padding:16px 24px;}
+    h1{font-size:28px;margin:12px 0 16px;font-weight:800;}
+    .row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .btn{appearance:none;border:1px solid var(--border);background:var(--primary);color:#fff;border-radius:14px;padding:10px 14px;font-weight:700;cursor:pointer}
+    .btn[disabled]{opacity:.5;cursor:not-allowed}
+    .btn.outline{background:#fff;color:var(--text);}
+    .btn.secondary{background:#f1f5f9;color:var(--text);}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.04);}
+    .card .hd{padding:16px 18px;border-bottom:1px solid var(--border);font-weight:700}
+    .card .ct{padding:16px 18px}
+    .card .ft{padding:16px 18px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .grid{display:grid;gap:12px}
+    .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    label.box{display:flex;gap:8px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:8px 10px;background:#fff;}
+    input[type=number]{height:40px;border:1px solid var(--border);border-radius:12px;padding:0 10px;font-size:16px;width:90px}
+    input[type=range]{width:100%}
+    .muted{color:var(--muted);font-size:13px}
+    .bar{height:10px;background:#e5e7eb;border-radius:9999px;overflow:hidden}
+    .bar>div{height:100%;background:var(--primary)}
+    .center{display:grid;place-items:center}
+    .qbox{border:1px solid var(--border);border-radius:18px;background:#fff;padding:24px 28px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.03)}
+    .qbox .small{color:var(--muted);font-size:14px}
+    .qbox .big{margin-top:8px;font-size:56px;font-weight:900;letter-spacing:-0.02em}
+    .pill{padding:4px 8px;border-radius:999px;font-size:12px}
+    .ok{background:#ecfdf5;color:var(--ok)}
+    .bad{background:#fef2f2;color:var(--bad)}
+    .warn{background:#fffbeb;color:var(--warn)}
+    .history{font-size:14px}
+    .history .rowi{display:flex;justify-content:space-between;border:1px solid var(--border);border-radius:12px;padding:8px 10px}
+    .answer{height:48px;border:1px solid var(--border);border-radius:14px;padding:0 14px;font-size:18px;width:180px}
+    .mcq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .mcq .btn{height:56px;font-size:18px}
+    footer{margin:24px 0;text-align:center;color:var(--muted);font-size:12px}
+    @media (max-width:700px){ .grid.cols-2{grid-template-columns:1fr} .mcq{grid-template-columns:1fr 1fr} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="row">
+      <h1>구구단 퀴즈</h1>
+      <div class="row" style="gap:8px">
+        <button id="btn-start" class="btn">시작</button>
+        <button id="btn-settings" class="btn secondary" style="display:none">설정으로</button>
+      </div>
+    </header>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="card">
+      <div class="hd">퀴즈 설정</div>
+      <div class="ct grid" style="gap:18px">
+        <div>
+          <div class="muted" style="margin-bottom:6px">문제 수</div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button class="btn outline js-qn" data-n="5">5</button>
+            <button class="btn outline js-qn" data-n="10">10</button>
+            <button class="btn outline js-qn" data-n="20">20</button>
+            <div class="row" style="gap:6px">
+              <span class="muted">커스텀</span>
+              <input id="inp-qn" type="number" min="1" max="99" value="10"/>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom:6px">출제 단 (2~9단)</div>
+          <div class="grid cols-4">
+            <!-- dan checkboxes -->
+          </div>
+          <div id="dan-boxes" class="grid cols-4"></div>
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom:6px">곱해지는 수 범위 (1~9)</div>
+          <div class="row muted"><span id="bmin-l">1부터</span><span id="bmax-l">9까지</span></div>
+          <div style="padding:0 8px">
+            <input id="bmin" type="range" min="1" max="9" step="1" value="1"/>
+          </div>
+          <div style="padding:0 8px">
+            <input id="bmax" type="range" min="1" max="9" step="1" value="9"/>
+          </div>
+        </div>
+
+        <div class="grid cols-2">
+          <div>
+            <div class="muted" style="margin-bottom:6px">문제 유형</div>
+            <label class="box"><input id="mode" type="checkbox"/> <span>체크 시 객관식, 해제 시 직접 입력</span></label>
+          </div>
+          <div>
+            <div class="muted" style="margin-bottom:6px">시간 제한</div>
+            <label class="box">
+              <input id="timer-on" type="checkbox"/>
+              <span id="timer-label">사용 안 함</span>
+            </label>
+            <div class="row" style="margin-top:8px;gap:8px">
+              <span class="muted">문제당 초</span>
+              <input id="sec" type="number" min="3" max="60" value="10"/>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ft row">
+        <span class="muted" id="summary">선택: 2~9단, ×1~9</span>
+        <button class="btn" id="btn-start-2">퀴즈 시작</button>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="quiz" class="card" style="display:none;margin-top:12px">
+      <div class="hd row">
+        <div><b id="q-title">문제 1/10</b></div>
+        <div class="muted">정답 <b id="correct">0</b> · 연속 <b id="streak">0</b> (최대 <b id="maxstreak">0</b>)</div>
+      </div>
+      <div class="ct">
+        <div class="bar"><div id="prog" style="width:0%"></div></div>
+        <div class="row" style="margin:12px 0 6px">
+          <div class="muted" id="timer-text">시간 제한 없음</div>
+          <div class="muted">점수: <b id="score">0</b></div>
+        </div>
+        <div class="center" style="padding:18px 0">
+          <div class="qbox">
+            <div class="small">다음 계산의 값을 구하세요.</div>
+            <div class="big" id="expr">2 × 3</div>
+          </div>
+        </div>
+
+        <div id="input-area" class="row center" style="gap:8px">
+          <input id="answer" class="answer" inputmode="numeric" pattern="[0-9]*" placeholder="정답 입력"/>
+          <button id="btn-ok" class="btn">확인</button>
+        </div>
+
+        <div id="mcq-area" class="mcq" style="display:none"></div>
+
+        <div id="feedback" class="center" style="margin-top:12px"></div>
+      </div>
+      <div class="ft row">
+        <button id="btn-rethink" class="btn outline">다시 생각</button>
+        <button id="btn-next" class="btn">다음 문제</button>
+      </div>
+    </section>
+
+    <section id="history-card" class="card" style="display:none;margin-top:12px">
+      <div class="hd">최근 풀이</div>
+      <div class="ct history" id="history"></div>
+    </section>
+
+    <section id="result-card" class="card" style="display:none;margin-top:12px">
+      <div class="hd">결과 요약</div>
+      <div class="ct">
+        <div>총 문제: <b id="sum-q"></b></div>
+        <div>정답 수: <b id="sum-c"></b></div>
+        <div>정답률: <b id="sum-rate"></b>%</div>
+        <div>최대 연속 정답: <b id="sum-ms"></b></div>
+      </div>
+      <div class="ft row">
+        <button id="btn-change" class="btn outline">설정 변경</button>
+        <button id="btn-restart" class="btn">다시 풀기</button>
+      </div>
+    </section>
+
+    <footer>Made for 초등 수학 · 구구단 연습</footer>
+  </div>
+
+  <script>
+    // ----- State -----
+    const state = {
+      selectedDans: [2,3,4,5,6,7,8,9],
+      bMin: 1, bMax: 9,
+      qn: 10,
+      mode: 'input', // or 'mcq'
+      timerOn: false,
+      secPerQ: 10,
+      // quiz runtime
+      started: false,
+      idx: 0,
+      qs: [],
+      correct: 0,
+      streak: 0,
+      maxStreak: 0,
+      history: [],
+      reveal: 'none',
+      timeLeft: 10,
+      tickId: null
+    };
+
+    // ----- Utils -----
+    const $ = sel => document.querySelector(sel);
+    const el = (tag, attrs={}, children=[]) => {
+      const n = document.createElement(tag);
+      for (const [k,v] of Object.entries(attrs)) {
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k,v);
+      }
+      children.forEach(c => n.appendChild(c));
+      return n;
+    };
+    const randInt = (min, max) => Math.floor(Math.random()*(max-min+1))+min;
+    const shuffle = (arr) => [...arr].sort(()=>Math.random()-0.5);
+
+    function makeDistractors(correct){
+      const res = new Set();
+      const low=1,high=81;
+      const candidates = [correct+1,correct-1,correct+2,correct-2,correct+10,correct-10, correct? Math.round(correct/2):1, correct*2];
+      for (let i=0;i<10;i++) candidates.push(randInt(low,high));
+      candidates.forEach(c=>{
+        if (res.size<3 && c!==correct && c>=low && c<=high) res.add(Math.round(c));
+      });
+      while(res.size<3){ const r=randInt(low,high); if(r!==correct) res.add(r); }
+      return Array.from(res);
+    }
+
+    function buildQuestion(){
+      const a = state.selectedDans[randInt(0,state.selectedDans.length-1)];
+      const b = randInt(state.bMin, state.bMax);
+      const answer = a*b;
+      const choices = shuffle([answer, ...makeDistractors(answer)]);
+      return {a,b,answer,choices};
+    }
+
+    function updateSummary(){
+      $('#summary').textContent = `선택: ${state.selectedDans.join(', ')}단, ×${state.bMin}~${state.bMax}`;
+      $('#bmin-l').textContent = `${state.bMin}부터`;
+      $('#bmax-l').textContent = `${state.bMax}까지`;
+      $('#timer-label').textContent = state.timerOn ? `문제당 ${state.secPerQ}초` : '사용 안 함';
+    }
+
+    function renderDanBoxes(){
+      const wrap = $('#dan-boxes'); wrap.innerHTML='';
+      for (let d=2; d<=9; d++){
+        const checked = state.selectedDans.includes(d);
+        const box = el('label', {class:'box'} , [
+          el('input', {type:'checkbox', ...(checked?{checked:true}:{}) , onchange:(e)=>{
+            if(e.target.checked){ if(!state.selectedDans.includes(d)) state.selectedDans.push(d); }
+            else{ state.selectedDans = state.selectedDans.filter(x=>x!==d); }
+            state.selectedDans.sort((a,b)=>a-b);
+            updateSummary();
+          }}),
+          el('span',{text:`${d}단`})
+        ]);
+        wrap.appendChild(box);
+      }
+    }
+
+    function startQuiz(){
+      if (state.selectedDans.length===0) return alert('최소 1개의 단을 선택하세요.');
+      if (state.bMin>state.bMax) return alert('곱해지는 수 범위를 확인하세요.');
+      state.qs=[]; state.idx=0; state.correct=0; state.streak=0; state.maxStreak=0; state.history=[];
+      for(let i=0;i<state.qn;i++) state.qs.push(buildQuestion());
+      state.started=true; state.reveal='none'; state.timeLeft=state.secPerQ;
+      $('#settings').style.display='none';
+      $('#quiz').style.display='block';
+      $('#btn-start').style.display='none';
+      $('#btn-settings').style.display='inline-block';
+      renderQuestion();
+      if (state.timerOn) startTick();
+    }
+
+    function stopQuizToSettings(){
+      state.started=false;
+      $('#quiz').style.display='none';
+      $('#settings').style.display='block';
+      $('#btn-start').style.display='inline-block';
+      $('#btn-settings').style.display='none';
+      $('#history-card').style.display = state.history.length? 'block':'none';
+      $('#result-card').style.display = state.history.length? 'block':'none';
+      // Summary
+      $('#sum-q').textContent = state.qs.length;
+      $('#sum-c').textContent = state.correct;
+      $('#sum-rate').textContent = state.qs.length? Math.round((state.correct/state.qs.length)*100):0;
+      $('#sum-ms').textContent = state.maxStreak;
+    }
+
+    function startTick(){
+      clearInterval(state.tickId);
+      state.tickId = setInterval(()=>{
+        if (state.reveal!=='none') return;
+        state.timeLeft--;
+        updateTimerText();
+        if (state.timeLeft<=0){
+          reveal('timeout', null);
+        }
+      },1000);
+    }
+
+    function updateTimerText(){
+      $('#timer-text').textContent = state.timerOn ? `남은 시간: ${state.timeLeft}s` : '시간 제한 없음';
+    }
+
+    function renderQuestion(){
+      const q = state.qs[state.idx];
+      $('#expr').textContent = `${q.a} × ${q.b}`;
+      $('#q-title').textContent = `문제 ${state.idx+1}/${state.qs.length}`;
+      const progress = Math.round((state.idx)/Math.max(1,state.qs.length)*100);
+      $('#prog').style.width = progress + '%';
+      $('#correct').textContent = state.correct;
+      $('#streak').textContent = state.streak;
+      $('#maxstreak').textContent = state.maxStreak;
+      $('#score').textContent = `${state.correct} / ${state.idx}`;
+
+      // reset input/mcq
+      $('#feedback').innerHTML='';
+      $('#answer').value='';
+      $('#input-area').style.display = state.mode==='input'? 'grid' : 'none';
+      $('#mcq-area').style.display = state.mode==='mcq'? 'grid' : 'none';
+      if (state.mode==='mcq'){
+        const area = $('#mcq-area'); area.innerHTML='';
+        q.choices.forEach(c=>{
+          const b = el('button', {class:'btn outline', onclick:()=>onAnswer(c)}, [document.createTextNode(c)]);
+          area.appendChild(b);
+        });
+      } else {
+        $('#answer').focus();
+      }
+      state.reveal='none';
+      state.timeLeft = state.secPerQ;
+      updateTimerText();
+    }
+
+    function onAnswer(n){
+      if (state.reveal!=='none') return;
+      const q = state.qs[state.idx];
+      const ok = n===q.answer;
+      reveal(ok?'correct':'wrong', n);
+    }
+
+    function reveal(type, my){
+      state.reveal = type;
+      const q = state.qs[state.idx];
+      if (type==='correct'){
+        state.correct += 1;
+        state.streak = state.streak + 1;
+        state.maxStreak = Math.max(state.maxStreak, state.streak);
+        $('#feedback').innerHTML = `<span class="pill ok">정답입니다! 잘했어요.</span>`;
+      } else if (type==='wrong'){
+        state.streak = 0;
+        $('#feedback').innerHTML = `<span class="pill bad">아쉬워요. 정답은 <b>${q.answer}</b>입니다.</span>`;
+      } else if (type==='timeout'){
+        state.streak = 0;
+        $('#feedback').innerHTML = `<span class="pill warn">시간 초과! 정답은 <b>${q.answer}</b>입니다.</span>`;
+      }
+      state.history.push({q:`${q.a} × ${q.b}`, correct:type==='correct', my, ans:q.answer});
+      renderHistory();
+    }
+
+    function nextQuestion(){
+      if (state.idx+1 < state.qs.length){
+        state.idx++;
+        renderQuestion();
+      } else {
+        // end
+        clearInterval(state.tickId);
+        state.started=false;
+        $('#btn-settings').style.display='none';
+        $('#btn-start').style.display='inline-block';
+        $('#quiz').style.display='none';
+        $('#settings').style.display='block';
+        $('#history-card').style.display='block';
+        $('#result-card').style.display='block';
+        // Summary
+        $('#sum-q').textContent = state.qs.length;
+        $('#sum-c').textContent = state.correct;
+        $('#sum-rate').textContent = state.qs.length? Math.round((state.correct/state.qs.length)*100):0;
+        $('#sum-ms').textContent = state.maxStreak;
+      }
+    }
+
+    function renderHistory(){
+      const wrap = $('#history'); wrap.innerHTML='';
+      const last = state.history.slice(-6).reverse();
+      last.forEach(item=>{
+        const row = el('div',{class:'rowi'}, [
+          el('div',{text:item.q}),
+          el('div',{class:'muted', html:true})
+        ]);
+        row.lastChild.innerHTML = item.correct ? '<b class="ok pill">정답</b>' : `내 답 ${item.my===null? '시간초과' : item.my} · 정답 ${item.ans}`;
+        wrap.appendChild(row);
+      });
+      $('#history-card').style.display = state.history.length? 'block':'none';
+    }
+
+    // ----- Events -----
+    document.querySelectorAll('.js-qn').forEach(b=>b.addEventListener('click', e=>{
+      state.qn = Number(e.target.getAttribute('data-n'));
+      $('#inp-qn').value = state.qn;
+    }));
+    $('#inp-qn').addEventListener('change', e=>{
+      const v = Math.max(1, Math.min(99, Number(e.target.value || '10')));
+      state.qn = v; e.target.value = String(v);
+    });
+
+    $('#bmin').addEventListener('input', e=>{ state.bMin = Number(e.target.value); if (state.bMin>state.bMax) state.bMax=state.bMin; $('#bmax').value=state.bMax; updateSummary(); });
+    $('#bmax').addEventListener('input', e=>{ state.bMax = Number(e.target.value); if (state.bMax<state.bMin) state.bMin=state.bMax; $('#bmin').value=state.bMin; updateSummary(); });
+
+    $('#mode').addEventListener('change', e=>{ state.mode = e.target.checked? 'mcq':'input'; });
+    $('#timer-on').addEventListener('change', e=>{ state.timerOn = e.target.checked; updateSummary(); });
+    $('#sec').addEventListener('change', e=>{ state.secPerQ = Math.max(3, Math.min(60, Number(e.target.value||'10'))); updateSummary(); });
+
+    $('#btn-start').addEventListener('click', startQuiz);
+    $('#btn-start-2').addEventListener('click', startQuiz);
+    $('#btn-settings').addEventListener('click', stopQuizToSettings);
+
+    $('#btn-ok').addEventListener('click', ()=>{
+      const n = Number($('#answer').value);
+      if (Number.isNaN(n)) return;
+      onAnswer(n);
+    });
+    $('#answer').addEventListener('keydown', (e)=>{ if (e.key==='Enter'){ e.preventDefault(); $('#btn-ok').click(); }});
+
+    $('#btn-next').addEventListener('click', nextQuestion);
+    $('#btn-rethink').addEventListener('click', ()=>{ state.reveal='none'; $('#feedback').innerHTML=''; $('#answer').value=''; $('#answer').focus(); });
+
+    $('#btn-change').addEventListener('click', ()=>{ stopQuizToSettings(); });
+    $('#btn-restart').addEventListener('click', ()=>{ startQuiz(); });
+
+    // Init
+    renderDanBoxes();
+    updateSummary();
+  </script>
+</body>
+</html>
